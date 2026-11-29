@@ -1,0 +1,6 @@
+const CACHE='recomp90-shell-v2.1.1';
+const FILES=['./','./index.html','./manifest.webmanifest','./logo.png','./icon-192.png','./icon-512.png','./icon-192-maskable.png','./icon-512-maskable.png'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(p=>new Request(p,{cache:'reload'}))))));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('recomp90-shell-')&&k!==CACHE)await caches.delete(k);await self.clients.claim()})()));
+self.addEventListener('message',e=>{if(e.data?.type==='SKIP_WAITING')self.skipWaiting()});
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const u=new URL(e.request.url), scope=new URL(self.registration.scope);if(u.origin!==scope.origin||!u.pathname.startsWith(scope.pathname))return;const relative=u.pathname.slice(scope.pathname.length);if(e.request.mode==='navigate'&&(relative===''||relative==='index.html')){e.respondWith(caches.open(CACHE).then(c=>c.match('./index.html')).then(r=>r||fetch(e.request)));return}if(FILES.some(p=>p.slice(2)===relative)){e.respondWith(caches.open(CACHE).then(c=>c.match(e.request,{ignoreSearch:true})).then(r=>r||fetch(e.request)))}});
